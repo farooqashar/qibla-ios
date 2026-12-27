@@ -47,6 +47,26 @@ final class PrayerTimeCalculatorTests: XCTestCase {
         XCTAssertGreaterThan(hanafiAsr, standardAsr)
     }
 
+    func testUmmAlQuraUses120MinutesForRamadanIsha() throws {
+        let tz = try XCTUnwrap(TimeZone(identifier: "Asia/Riyadh"))
+        var hijri = Calendar(identifier: .islamicUmmAlQura)
+        hijri.timeZone = tz
+        let ramadanDate = try XCTUnwrap(hijri.date(from: DateComponents(year: 1447, month: 9, day: 15, hour: 12)))
+        let shawwalDate = try XCTUnwrap(hijri.date(from: DateComponents(year: 1447, month: 10, day: 15, hour: 12)))
+        let mecca = QiblaCalculator.kaabaCoordinate
+
+        let ramadanSchedule = PrayerTimeCalculator.calculate(for: ramadanDate, coordinate: mecca, timeZone: tz, method: .ummAlQura)
+        let shawwalSchedule = PrayerTimeCalculator.calculate(for: shawwalDate, coordinate: mecca, timeZone: tz, method: .ummAlQura)
+
+        let ramadanMaghrib = try XCTUnwrap(ramadanSchedule.entries.first { $0.name == .maghrib }?.time)
+        let ramadanIsha = try XCTUnwrap(ramadanSchedule.entries.first { $0.name == .isha }?.time)
+        XCTAssertEqual(ramadanIsha.timeIntervalSince(ramadanMaghrib), 120 * 60, accuracy: 1.0)
+
+        let shawwalMaghrib = try XCTUnwrap(shawwalSchedule.entries.first { $0.name == .maghrib }?.time)
+        let shawwalIsha = try XCTUnwrap(shawwalSchedule.entries.first { $0.name == .isha }?.time)
+        XCTAssertEqual(shawwalIsha.timeIntervalSince(shawwalMaghrib), 90 * 60, accuracy: 1.0)
+    }
+
     func testCityCatalogSearchAndNearest() {
         XCTAssertGreaterThanOrEqual(City.catalog.count, 50)
         XCTAssertTrue(City.search("London").contains { $0.id == "london" })

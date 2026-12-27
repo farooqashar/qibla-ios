@@ -167,7 +167,11 @@ public enum PrayerTimeCalculator {
         // Isha
         let ishaHours: Double
         if let minutes = method.ishaMinutesAfterMaghrib {
-            ishaHours = maghribHours + minutes / 60.0
+            var hijriCalendar = Calendar(identifier: .islamicUmmAlQura)
+            hijriCalendar.timeZone = timeZone
+            let isRamadan = hijriCalendar.component(.month, from: startOfDay) == 9
+            let adjustedMinutes = (method == .ummAlQura && isRamadan) ? 120.0 : minutes
+            ishaHours = maghribHours + adjustedMinutes / 60.0
         } else if let angle = method.ishaAngle {
             let ishaDelta = hourAngle(latitude: coordinate.latitude, declination: declination, angle: -angle)
                 ?? (sunHalfDay + 1.5)
