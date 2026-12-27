@@ -84,6 +84,7 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
         guard !isUITestMode else { return }
 
         if !isSimulatedHeadingMode && CLLocationManager.headingAvailable() {
+            syncHeadingOrientation()
             locationManager.startUpdatingHeading()
         }
 
@@ -335,6 +336,7 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
         let heading = newHeading.trueHeading >= 0 ? newHeading.trueHeading : newHeading.magneticHeading
         Task { @MainActor [weak self] in
             guard let self, !self.isSimulatedHeadingMode else { return }
+            self.syncHeadingOrientation()
             self.headingAccuracy = accuracy
             if accuracy >= 0 {
                 self.headingDegrees = QiblaCalculator.normalizeDegrees(heading)
@@ -342,6 +344,23 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
             } else {
                 self.isAligned = false
             }
+        }
+    }
+
+    private func syncHeadingOrientation() {
+        let interfaceOrientation = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.interfaceOrientation }
+            .first
+        let desired: CLDeviceOrientation
+        switch interfaceOrientation {
+        case .portrait: desired = .portrait
+        case .portraitUpsideDown: desired = .portraitUpsideDown
+        case .landscapeLeft: desired = .landscapeRight
+        case .landscapeRight: desired = .landscapeLeft
+        default: desired = .portrait
+        }
+        if locationManager.headingOrientation != desired {
+            locationManager.headingOrientation = desired
         }
     }
 }
