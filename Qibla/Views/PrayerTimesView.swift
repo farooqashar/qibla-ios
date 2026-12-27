@@ -19,6 +19,12 @@ struct PrayerTimesView: View {
         )
     }
 
+    private var cityCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = activeLocation.timeZone
+        return cal
+    }
+
     private var schedule: PrayerSchedule {
         PrayerTimeCalculator.calculate(
             for: selectedDate,
@@ -37,14 +43,15 @@ struct PrayerTimesView: View {
 
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     let now = context.date
-                    let nextPrayer = Calendar.current.isDateInToday(selectedDate)
+                    let isSelectedToday = cityCalendar.isDate(selectedDate, inSameDayAs: now)
+                    let nextPrayer = isSelectedToday
                         ? schedule.nextPrayer(after: now)
                         : nil
 
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 16) {
                             // Next prayer hero card
-                            nextPrayerHeroCard(nextPrayer: nextPrayer, now: now)
+                            nextPrayerHeroCard(nextPrayer: nextPrayer, now: now, isSelectedToday: isSelectedToday)
 
                             // Date navigation bar
                             dateNavigator
@@ -99,7 +106,7 @@ struct PrayerTimesView: View {
         }
     }
 
-    private func nextPrayerHeroCard(nextPrayer: PrayerEntry?, now: Date) -> some View {
+    private func nextPrayerHeroCard(nextPrayer: PrayerEntry?, now: Date, isSelectedToday: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label(activeLocation.displayName, systemImage: "mappin.circle.fill")
@@ -138,7 +145,7 @@ struct PrayerTimesView: View {
             } else {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(Calendar.current.isDateInToday(selectedDate) ? "ALL PRAYERS COMPLETED" : "DAILY SCHEDULE")
+                        Text(isSelectedToday ? "ALL PRAYERS COMPLETED" : "DAILY SCHEDULE")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(Color.white.opacity(0.72))
                         Text(formattedDateTitle(selectedDate))
@@ -170,7 +177,7 @@ struct PrayerTimesView: View {
     private var dateNavigator: some View {
         HStack {
             Button {
-                if let prev = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) {
+                if let prev = cityCalendar.date(byAdding: .day, value: -1, to: selectedDate) {
                     selectedDate = prev
                 }
             } label: {
@@ -193,7 +200,7 @@ struct PrayerTimesView: View {
             Spacer()
 
             Button {
-                if let next = Calendar.current.date(byAdding: .day, value: 1, to: selectedDate) {
+                if let next = cityCalendar.date(byAdding: .day, value: 1, to: selectedDate) {
                     selectedDate = next
                 }
             } label: {
@@ -255,6 +262,7 @@ struct PrayerTimesView: View {
     private func formattedDateTitle(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
+        formatter.timeZone = activeLocation.timeZone
         return formatter.string(from: date)
     }
 
