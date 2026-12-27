@@ -339,6 +339,8 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
             if accuracy >= 0 {
                 self.headingDegrees = QiblaCalculator.normalizeDegrees(heading)
                 self.updateAlignmentState(triggerHaptic: true)
+            } else {
+                self.isAligned = false
             }
         }
     }
