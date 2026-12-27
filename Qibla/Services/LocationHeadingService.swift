@@ -23,6 +23,7 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
     private let notificationGenerator = UINotificationFeedbackGenerator()
 
     private var hasFetchedGPSOnce = false
+    private var locationGeneration: Int = 0
     private let isUITestMode: Bool
 
     public init(settings: AppSettings) {
@@ -121,6 +122,9 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
     }
 
     public func selectCity(_ city: City) {
+        locationGeneration += 1
+        isRequestingLocation = false
+        geocoder.cancelGeocode()
         let cached = CachedLocation(
             latitude: city.latitude,
             longitude: city.longitude,
@@ -220,11 +224,11 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
         isAligned = nowAligned
     }
 
-    private func resolvePlaceName(for location: CLLocation) {
+    private func resolvePlaceName(for location: CLLocation, generation: Int) {
         geocoder.cancelGeocode()
         geocoder.reverseGeocodeLocation(location) { [weak self] placemarks, _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.locationGeneration == generation else { return }
                 let place = placemarks?.first
                 let name: String
                 if let city = place?.locality, let country = place?.country {
@@ -284,9 +288,11 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
     nonisolated public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, self.isRequestingLocation else { return }
             self.isRequestingLocation = false
             self.locationErrorMessage = nil
+            self.locationGeneration += 1
+            let generation = self.locationGeneration
 
             let fallbackName: String
             if let nearest = City.nearest(to: location.coordinate) {
@@ -310,7 +316,7 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
             self.activeLocation = cached
             self.settings.cachedLocation = cached
             self.updateAlignmentState(triggerHaptic: false)
-            self.resolvePlaceName(for: location)
+            self.resolvePlaceName(for: location, generation: generation)
         }
     }
 
