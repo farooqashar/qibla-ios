@@ -265,7 +265,7 @@ public final class LocationHeadingService: NSObject, CLLocationManagerDelegate {
             self.authorizationStatus = status
             switch status {
             case .authorizedWhenInUse, .authorizedAlways:
-                if !self.hasFetchedGPSOnce || self.activeLocation == nil {
+                if self.activeLocation == nil && !self.hasFetchedGPSOnce {
                     self.hasFetchedGPSOnce = true
                     self.isRequestingLocation = true
                     manager.requestLocation()
